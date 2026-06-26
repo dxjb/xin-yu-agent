@@ -1,0 +1,61 @@
+### ES 基本信息
+GET http://localhost:9200
+Authorization: Basic elastic elastic123456
+
+
+### 查看索引
+GET http://localhost:9200/_cat/indices?v
+Authorization: Basic elastic elastic123456
+
+
+### 查看别名
+GET http://localhost:9200/_cat/aliases?v
+Authorization: Basic elastic elastic123456
+
+
+### 查看父段索引 mapping
+GET http://localhost:9200/rag_fa_chunk_v1/_mapping
+Authorization: Basic elastic elastic123456
+
+
+### 查看父段索引里的文档
+GET http://localhost:9200/rag_fa_chunk_current/_search
+Authorization: Basic elastic elastic123456
+Content-Type: application/json
+
+{
+  "query": {
+    "match_all": {}
+  }
+}
+
+
+### 测试 smartcn 分词
+POST http://localhost:9200/rag_fa_chunk_current/_analyze
+Authorization: Basic elastic elastic123456
+Content-Type: application/json
+
+{
+  "analyzer": "zh_analyzer",
+  "text": "用户提交订单后15分钟未支付会自动取消订单，优惠券不可与满减活动叠加使用。"
+}
+
+
+### BM25 查询测试
+GET http://localhost:9200/rag_fa_chunk_current/_search
+Authorization: Basic elastic elastic123456
+Content-Type: application/json
+
+{
+  "size": 10,
+  "_source": false,
+  "query": {
+    "multi_match": {
+      "query": "订单多久自动取消",
+      "fields": [
+        "title^3",
+        "content"
+      ]
+    }
+  }
+}
