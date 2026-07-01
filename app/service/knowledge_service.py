@@ -1,4 +1,5 @@
 import hashlib
+from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.repository.knowledge_repository import KnowledgeRepository
@@ -62,8 +63,21 @@ class KnowledgeService:
                 metadata=metadata
         )
 
-    async def get_fa_chunk_by_hash(
-            self,
-            fa_chunk_hash: str,
-    ):
+    async def get_fa_chunk_by_hash(self,fa_chunk_hash: str,):
         return await self.knowledge_repository.get_fa_chunk_by_hash(fa_chunk_hash)
+
+    async def insert_es_task(self,fa_chunk_hash: str,document: dict,):
+        await self.knowledge_repository.insert_es_task(fa_chunk_hash,document)
+
+    async def get_es_task(self, limit: int):
+        tasks = await self.knowledge_repository.get_es_task(limit)
+        return tasks
+
+    async def update_es_task(self, fa_chunk_hashes:list[str], status: str, error_message: str, ):
+        await self.knowledge_repository.update_es_task(fa_chunk_hashes, status, error_message)
+
+    async def reset_timeout_es_task(self, timeout: datetime):
+        await self.knowledge_repository.reset_timeout_es_task(timeout)
+
+    async def delete_es_tasks(self, status: str):
+        await self.knowledge_repository.delete_es_tasks(status)

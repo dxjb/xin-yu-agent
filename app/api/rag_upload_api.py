@@ -1,7 +1,7 @@
 from pathlib import Path
-from xml.dom.minidom import Document
+from langchain_core.documents import Document
 
-from fastapi import APIRouter, UploadFile, File
+from fastapi import APIRouter, UploadFile, File, HTTPException
 
 from app.postgres.session import AsyncSessionLocal
 from app.rag.file_reader import read_file_to_documents, read_file_to_bytes
@@ -22,9 +22,12 @@ async def upload_rag_file(file: UploadFile = File(...)):
         knowledge_service = KnowledgeService(db)
         doc_exist = await knowledge_service.check_doc_hash(doc_hash)
         if doc_exist:
-            raise ValueError("文档已经存在,请勿重复提交!")
+            raise HTTPException(status_code=409, detail="文档已经存在,请勿重复提交!")
 
-    fa_documents = read_file_to_documents(bytes_string,filename,suffix)
+    try:
+        fa_documents = read_file_to_documents(bytes_string,filename,suffix)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     fa_chunks = split_fa_documents(fa_documents)
     async with AsyncSessionLocal() as db:
         knowledge_service = KnowledgeService(db)
@@ -57,11 +60,19 @@ async def upload_rag_file(file: UploadFile = File(...)):
                         metadata=fa_chunk.metadata
                     )
 
+                    await knowledge_service.insert_es_task(
+                        fa_chunk_hash=fa_chunk_hash,
+                        document={
+                            "title": filename,
+                            "content": fa_chunk_content
+                        }
+                    )
+
                     for record in records:
                         await knowledge_service.insert_chunk(**record)
 
     return {
         "message": "上传并入库成功",
         "filename": file.filename,
-        "chunks": len(chunks),
+        "chunks": len(fa_chunks),
     }

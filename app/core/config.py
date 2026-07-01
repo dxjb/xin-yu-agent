@@ -13,10 +13,10 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL: str
     EMBEDDING_DIMENSION: str
 
-    ES_URL = str
-    ES_USERNAME = str
-    ES_PASSWORD = str
-    ALIAS_NAME=str
+    ES_URL: str
+    ES_USERNAME: str
+    ES_PASSWORD: str
+    ALIAS_NAME: str
 
     model_config = SettingsConfigDict(
         env_file=".env",

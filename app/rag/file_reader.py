@@ -1,6 +1,6 @@
 from io import BytesIO
 
-from fastapi import UploadFile
+from fastapi import HTTPException, UploadFile
 from langchain_core.documents import Document
 from pypdf import PdfReader
 from docx import Document as DocxDocument
@@ -23,12 +23,12 @@ def read_file_to_documents(content:bytes,filename:str,suffix:str) -> list[Docume
         ]
 
     if suffix == ".pdf":
-        return pdf_bytes_to_documents(content)
+        return pdf_bytes_to_documents(content,filename)
 
     if suffix == ".docx":
-        return docx_bytes_to_documents(content)
+        return docx_bytes_to_documents(content,filename)
 
-    raise ValueError(f"暂不支持的文件类型：{suffix}")
+    raise HTTPException(status_code=400, detail=f"暂不支持的文件类型：{suffix}")
 
 
 def pdf_bytes_to_documents(content: bytes, filename: str) -> list[Document]:

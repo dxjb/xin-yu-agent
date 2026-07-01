@@ -1,11 +1,19 @@
 from fastapi import APIRouter
-from app.schemas.chat_schema import ChatRequest, ChatResponse
+from fastapi.responses import StreamingResponse
+
+from app.schemas.chat_schema import ChatRequest
 from app.agent.graph import run_agent
 
 router = APIRouter()
 
+@router.post("/chat/stream")
+async def chat_stream(request: ChatRequest):
+    thread_id = request.user_id+":"+request.session_id
 
-@router.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest):
-    answer = await run_agent(request.message,request.user_id)
-    return ChatResponse(answer=answer)
+    return StreamingResponse(
+        run_agent(
+            message=request.user_input,
+            thread_id=thread_id,
+        ),
+        media_type="text/event-stream",
+    )

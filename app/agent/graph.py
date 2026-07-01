@@ -1,3 +1,5 @@
+import json
+
 from app.tools.tool_collection import tools as model_tools
 from typing import Literal
 from langgraph.graph import StateGraph, START
@@ -71,22 +73,53 @@ def get_agent_graph():
 
 
 async def run_agent(message: str, thread_id: str) -> str:
-    graph = get_agent_graph()
+    agent_graph = get_agent_graph()
 
-    result = await graph.ainvoke(
-        {
+    config = {
+        "configurable": {
+            "thread_id": thread_id
+        }
+    }
+
+    input_state = {
             "user_input": message,
             "pre_retrieve": [],
             "context": {},
             "searched_target_embeddings": [],
             "search_tool_calls": 0,
-        },
-        config={
-            "configurable": {
-                "thread_id": thread_id
-            }
         }
-    )
-    print("="*8+"开始打印日志"+"="*8)
-    print("\n".join(result["logs"]))
-    return result["messages"][-1].content
+
+    async for chunk in agent_graph.astream(
+            input_state,
+            config=config,
+            stream_mode="messages",
+            version="v2",
+    ):
+        #只返回llm输出结果
+        if chunk.get("type") != "messages":
+            continue
+
+        message_chunk, metadata = chunk["data"]
+
+        #只返回llm_node结果
+        if metadata.get("langgraph_node") != "llm_node":
+            continue
+
+        content = getattr(message_chunk, "content", None)
+
+        #避免返回工具调用
+        if not content:
+            continue
+
+        event = {
+            "type": "token",
+            "content": content,
+        }
+
+        yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+    done_event = {
+        "type": "done",
+    }
+
+    yield f"data: {json.dumps(done_event, ensure_ascii=False)}\n\n"

@@ -6,8 +6,8 @@ from app.llm.deepseek_client import DeepSeekClient
 from app.tools.retrieve_knowledge import pre_search_knowledge_batch
 from app.tools.tool_collection import tools as model_tools
 
-
-def llm_node(state):
+deepseek_model = DeepSeekClient().chat_model
+async def llm_node(state):
     SYSTEM_PROMPT = """
     你是一个客服助手。
     回答要简洁、准确、友好。
@@ -19,13 +19,12 @@ def llm_node(state):
     以下是提前检索的相关资料,仅供参考:
     
     """
-    chat_model = DeepSeekClient().chat_model
     tools = model_tools
-    chat_model = chat_model.bind_tools(tools)
+    chat_model = deepseek_model.bind_tools(tools)
     context=state['context']
     messages = [SystemMessage(content=SYSTEM_PROMPT+json.dumps(context, ensure_ascii=False))]
     messages.extend(state['messages'])
-    response=chat_model.invoke(messages)
+    response = await chat_model.ainvoke(messages)
     return {
         'messages': response,
         'logs': [f"AI做出响应:{response}"]
@@ -110,7 +109,7 @@ async def retrieve_policy_node(state):
 "reason": "用户询问公司官方介绍和发票规则，均属于需要依据本地知识库回答的内容。"
 }
     """
-    policy_model = DeepSeekClient().chat_model
+    policy_model = deepseek_model
     messages = [SystemMessage(content=POLICY_PROMPT),HumanMessage(content=state['user_input'])]
     result = await policy_model.ainvoke(messages)
     return {
@@ -120,8 +119,4 @@ async def retrieve_policy_node(state):
 
 async def pre_retrieve_node(state):
     result = await pre_search_knowledge_batch(state["pre_retrieve"])
-    return {
-        "context": result["knowledge"],
-        "searched_target_embeddings": result["searched_target_embeddings"],
-        "logs": [f"预检索结果:{result["knowledge"]}"]
-    }
+    return result

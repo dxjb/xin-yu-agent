@@ -12,4 +12,5 @@ class DeepSeekClient:
             base_url=self.url,
             temperature=0,
             max_retries=2,
+            streaming=True,
         )
