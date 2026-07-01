@@ -13,8 +13,8 @@ es_index_task_runner = None
 async def lifespan(app: FastAPI):
     global es_index_task_runner
 
-    # print(">>> 启动 ES 索引同步定时任务")
-    # es_index_task_runner = asyncio.create_task(run_es_index_task_loop())
+    print(">>> 启动 ES 索引同步定时任务")
+    es_index_task_runner = asyncio.create_task(run_es_index_task_loop())
 
     print(">>> 开始初始化 agent_graph")
 
